@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Musée des Reptiles — Explorateur</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0f1722; --card:#0f1728; --muted:#98a4a6; --accent:#2be6a4; --glass:rgba(255,255,255,0.06);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#e6eef6;background:linear-gradient(180deg,#04111a 0%, #071b1f 100%);}
+header.hero{position:relative;padding:48px 24px 64px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.header-left{max-width:1200px} /* Augmenté pour l'alignement */
+.brand{display:flex;align-items:center;gap:14px}
+.logo{width:68px;height:68px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#0df0b6);display:flex;align-items:center;justify-content:center;font-weight:900;color:#00261a;box-shadow:0 8px 30px rgba(20,180,140,0.12)}
+.title{font-size:34px;font-weight:900;letter-spacing:-0.6px;margin:0}
+.lead{color:var(--muted);margin-top:8px;max-width:640px}
+.controls{display:flex;gap:12px;align-items:center}
+.btn{background:linear-gradient(90deg,var(--accent),#00c88a);border:none;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;color:#00261a}
+.nav{position:sticky;top:12px;display:flex;gap:10px;align-items:center}
+.nav a{color:rgba(255,255,255,0.85);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
+.nav a:hover{background:rgba(255,255,255,0.03)}
+.container{width:92%;max-width:1200px;margin:0 auto}
+
+/* CORRECTION : Grille à une seule colonne pour un alignement vertical des infos */
+.grid{display:grid;grid-template-columns:1fr;gap:28px;margin-top:20px} 
+
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:24px;border-radius:14px;box-shadow:0 10px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+.reptile-list{display:grid;grid-template-columns:repeat(3,1fr);gap:18px} /* Augmenté à 3 colonnes pour mieux utiliser l'espace */
+.reptile{display:flex;gap:16px;align-items:flex-start}
+.reptile img{width:100%;height:110px;object-fit:cover;border-radius:10px;flex-shrink:0;box-shadow:0 8px 20px rgba(0,0,0,0.5);cursor:pointer;transition:transform .22s ease} /* L'image remplit la colonne */
+.reptile img:hover{transform:translateY(-6px) scale(1.02)}
+.reptile h3{margin:0;font-size:18px;font-weight:900}
+.meta{color:var(--muted);font-size:13px;margin-top:6px}
+.detail-section{margin-top:18px}
+.detail-hero{display:flex;gap:20px;align-items:flex-start}
+.detail-hero img{width:360px;height:260px;object-fit:cover;border-radius:12px;box-shadow:0 20px 50px rgba(2,8,18,0.6)}
+.detail-content h2{font-size:28px;margin:0 0 8px;font-weight:900}
+.detail-content p{color:#dbece2}
+footer{margin:40px 0;text-align:center;color:var(--muted);font-size:14px}
+
+/* Smooth scroll */
+html{scroll-behavior:smooth}
+
+/* Overlay snake */
+#snakeOverlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(0,0,0,0.7), rgba(0,0,0,0.85));z-index:2000}
+#snakeWindow{width:600px;max-width:95%;background:linear-gradient(180deg,#061011 0%, #071921 100%);padding:18px;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,0.6);position:relative;border:1px solid rgba(120,255,190,0.06)}
+#snakeCanvas{width:560px;height:560px;background:#071213;border-radius:10px;display:block}
+#closeBtn{position:absolute;top:-48px;right:0;background:#ff6b6b;color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+#scoreDisplay{position:absolute;top:-48px;left:0;color:var(--accent);font-weight:900}
+
+/* Footer cards */
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+.info-card{padding:16px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:12px}
+
+/* Responsive */
+@media (max-width:980px){.grid{grid-template-columns:1fr;}.reptile-list{grid-template-columns:repeat(2,1fr)}.detail-hero{flex-direction:column}.detail-hero img{width:100%;height:300px}.info-grid{grid-template-columns:1fr}}
+@media (max-width:600px){.reptile-list{grid-template-columns:1fr}.reptile img{width:160px}} /* Ajustement pour mobiles */
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="container header-left">
+    <div class="brand">
+      <div class="logo">R</div>
+      <div>
+        <h1 class="title">Musée des Reptiles</h1>
+        <div class="lead">Explore en profondeur l'anatomie, l'écologie et l'histoire naturelle des reptiles. Clique sur une vignette pour en savoir plus.</div>
+      </div>
+    </div>
+    <div style="margin-top:14px" class="nav">
+      <a href="#lezard">Lézard</a>
+      <a href="#tortue">Tortue</a>
+      <a href="#crocodile">Crocodile</a>
+      <a href="#serpent">Serpent</a>
+      <a href="#cameleon">Caméléon</a>
+      <a href="#varan">Varan</a>
+    </div>
+  </div>
+
+</header>
+
+<main class="container">
+  <div class="grid">
+    
+        <div class="card">
+      <h2 style="font-size:20px;margin:0 0 8px">Collections récentes</h2>
+      <div class="reptile-list">
+        <div class="reptile"><img id="thumb-lezard" src="https://media.sudouest.fr/1866360/1200x600/so-5f48ac2866a4bd1c21d490d2-ph0.avif" alt="Lezard"><div><h3>LÉZARD</h3><div class="meta">Adaptation & régénération</div></div></div>
+        <div class="reptile"><img id="thumb-tortue" src="https://lemagdesanimaux.ouest-france.fr/images/tags/tortue-175412.jpg" alt="Tortue"><div><h3>TORTUE</h3><div class="meta">Longévité & migration</div></div></div>
+        <div class="reptile"><img id="thumb-croc" src="https://www.zoologiste.com/images/xl/crocodile.jpg" alt="Crocodile"><div><h3>CROCODILE</h3><div class="meta">Prédation & ambush</div></div></div>
+        <div class="reptile"><img id="thumb-serpent" src="https://www.francebleu.fr/pikapi/images/d82080f0-09ba-4436-9342-1f43b87d2c67/1200x680?webp=false" alt="Serpent"><div><h3>SERPENT</h3><div class="meta">Diversité & sensorialité</div></div></div>
+        <div class="reptile"><img id="thumb-came" src="https://www.batraciens-reptiles.com/cameleons/cam-20.jpg" alt="Cameleon"><div><h3>CAMÉLÉON</h3><div class="meta">Camouflage & langue</div></div></div>
+        <div class="reptile"><img id="thumb-varan" src="https://media.istockphoto.com/id/156258354/fr/photo/dragon-de-komodo.jpg?s=612x612&w=0&k=20&c=Ww7Q2VC3XHIIUOU901VZqp2OKwBrl8NYdj12ev_PTbo=" alt="Varan"><div><h3>VARAN </h3><div class="meta">Force & intelligence</div></div></div>
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-hero">
+          <img id="detailImage" src="https://media.sudouest.fr/1866360/1200x600/so-5f48ac2866a4bd1c21d490d2-ph0.avif" alt="Detail image">
+          <div class="detail-content">
+            <h2 id="detailTitle">LÉZARD</h2>
+            <p id="detailText">Clique sur une vignette ci-dessus pour lire une fiche complète et illustrée. Chaque fiche contient : description, habitat, alimentation, reproduction, rôle écologique et curiosités naturelles.</p>
+            <div class="info-grid">
+              <div class="info-card"><strong>Anatomie</strong><p id="anatomy">Peau écailleuse, système thermorégulateur, etc.</p></div>
+              <div class="info-card"><strong>Habitat</strong><p id="habitat">Zones tempérées et tropicales.</p></div>
+              <div class="info-card"><strong>Statut</strong><p id="statut">Variable selon l'espèce.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+        <section id="lezard" class="card" style="margin-top:28px">
+      <h2 style="font-size:28px;font-weight:900">LÉZARD</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <img src="https://media.sudouest.fr/1866360/1200x600/so-5f48ac2866a4bd1c21d490d2-ph0.avif" alt="Lezard" style="width:420px;height:260px;object-fit:cover;border-radius:12px">
+        <div style="flex:1;min-width:260px">
+          <p><strong>Description :</strong> Les lézards forment un groupe très diversifié de reptiles, avec une grande variété de tailles, de modes de vie et d'adaptations. Leur peau recouverte d'écailles leur permet de conserver l'humidité ou de réfléchir la chaleur selon leur environnement.</p>
+          <p><strong>Habitat :</strong> Présents sur tous les continents sauf l'Antarctique, ils occupent des milieux arides, forestiers, montagnards et urbains.</p>
+          <p><strong>Alimentation :</strong> Principalement insectivore, mais certaines espèces sont omnivores ou carnivores.</p>
+          <p><strong>Reproduction :</strong> Ovipare ou vivipare selon les espèces ; certaines affichent des comportements parentaux.</p>
+          <p><strong>Rôle écologique :</strong> Ils régulent les populations d'insectes et servent de proies à de nombreux prédateurs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tortue" class="card">
+      <h2 style="font-size:28px;font-weight:900">TORTUE</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <img src="https://lemagdesanimaux.ouest-france.fr/images/tags/tortue-175412.jpg" alt="Tortue" style="width:420px;height:260px;object-fit:cover;border-radius:12px">
+        <div style="flex:1;min-width:260px">
+          <p><strong>Description :</strong> Les tortues possèdent une carapace osseuse unique, qui protège l'ensemble du corps. Leur morphologie reflète un long processus évolutif.</p>
+          <p><strong>Habitat :</strong> Terrestres, d'eau douce ou marines — chaque groupe adapté à ses contraintes.</p>
+          <p><strong>Alimentation :</strong> Omnivore pour beaucoup, avec des variations selon les espèces.</p>
+          <p><strong>Reproduction :</strong> Les femelles marines reviennent pondre sur les mêmes plages.</p>
+          <p><strong>Conservation :</strong> De nombreuses espèces menacées par la pêche, la pollution et la perte d'habitat.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="crocodile" class="card">
+      <h2 style="font-size:28px;font-weight:900">CROCODILE</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <img src="https://www.zoologiste.com/images/xl/crocodile.jpg" alt="Crocodile" style="width:420px;height:260px;object-fit:cover;border-radius:12px">
+        <div style="flex:1;min-width:260px">
+          <p><strong>Description :</strong> Reptile semi-aquatique avec une mâchoire puissante et une queue musclée, parfaitement adapté à l'embuscade.</p>
+          <p><strong>Habitat :</strong> Rivières, mangroves et zones humides tropicales.</p>
+          <p><strong>Alimentation :</strong> Prédateur opportuniste — poissons, oiseaux, mammifères.</p>
+          <p><strong>Comportement :</strong> Patience et planification : ils attendent le bon moment pour attaquer.</p>
+          <p><strong>Conservation :</strong> Certaines espèces menacées à cause de la chasse et de la perte d'habitat.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="serpent" class="card">
+      <h2 style="font-size:28px;font-weight:900">SERPENT</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start">
+        <img id="serpentMain" src="https://www.francebleu.fr/pikapi/images/d82080f0-09ba-4436-9342-1f43b87d2c67/1200x680?webp=false" alt="Serpent" style="width:420px;height:260px;object-fit:cover;border-radius:12px;cursor:pointer">
+        <div style="flex:1;min-width:260px">
+          <p><strong>Description :</strong> Les serpents sont caractérisés par un corps allongé et sans membres. Leur anatomie interne est très spécialisée : mâchoires articulées, vertèbres nombreuses, et organes sensoriels particuliers.</p>
+          <p><strong>Habitat :</strong> Forêts, déserts, zones humides, prairies et grottes ; ils sont présents presque partout sur Terre.</p>
+          <p><strong>Alimentation :</strong> Carnivores — ils avalent des proies entières, souvent grâce à des stratégies de venin ou de constriction.</p>
+          <p><strong>Interaction humaine :</strong> Malgré la peur qu'ils inspirent, les serpents maintiennent l'équilibre écologique en contrôlant les populations de rongeurs.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="cameleon" class="card">
+      <h2 style="font-size:28px;font-weight:900">CAMÉLÉON</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <img src="https://www.batraciens-reptiles.com/cameleons/cam-20.jpg" alt="Cameleon" style="width:420px;height:260px;object-fit:cover;border-radius:12px">
+        <div style="flex:1;min-width:260px">
+          <p><strong>Description :</strong> Camouflage, communication colorée et langue projectile : le caméléon présente une combinaison fascinante d'adaptations.</p>
+          <p><strong>Habitat :</strong> Majoritairement forestier, avec une grande diversité à Madagascar.</p>
+          <p><strong>Comportement :</strong> Territorial et souvent solitaire, il utilise ses couleurs pour signaler le statut reproductif ou l'agressivité.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="varan" class="card">
+      <h2 style="font-size:28px;font-weight:900">VARAN</h2>
+      <div style="display:flex;gap:18px;flex-wrap:wrap">
+        <img src="https://media.istockphoto.com/id/156258354/fr/photo/dragon-de-komodo.jpg?s=612x612&w=0&k=20&c=Ww7Q2VC3XHIIUOU901VZqp2OKwBrl8NYdj12ev_PTbo=" alt="Varan" style="width:420px;height:260px;object-fit:cover;border-radius:12px">
+        <div style="flex:1;min-width:260px">
+          <p><strong>Description :</strong> Les varans sont parmi les plus grands lézards, avec un comportement de chasse sophistiqué et une intelligence remarquable.</p>
+          <p><strong>Habitat :</strong> Principalement en Asie et Australie, jusqu'aux îles indonésiennes.</p>
+          <p><strong>Alimentation :</strong> Leur régime varie grandement en fonction de la taille : insectes, oiseaux, petits mammifères, jusqu'aux proies de taille moyenne pour les plus grands.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="card" style="margin-top:24px;text-align:center">
+    <p style="margin:0">© Musée des Reptiles — Ressources photographiques : sources publiques et partenaires</p>
+  </footer>
+
+</main>
+
+<div id="snakeOverlay">
+  <div id="snakeWindow">
+    <div id="scoreDisplay">Score : 0</div>
+    <button id="closeBtn">Fermer</button>
+    <canvas id="snakeCanvas" width="560" height="560"></canvas>
+  </div>
+</div>
+
+<audio id="snakeSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_7f46d6b382.mp3?filename=whoosh-6316.mp3"></audio>
+
+<script>
+// Smooth behavior already via CSS; add interactions
+const detailImage = document.getElementById('detailImage');
+const detailTitle = document.getElementById('detailTitle');
+const detailText = document.getElementById('detailText');
+const anatomy = document.getElementById('anatomy');
+const habitat = document.getElementById('habitat');
+const statut = document.getElementById('statut');
+
+const items = [
+  {id:'thumb-lezard', title:'LÉZARD', img:'https://media.sudouest.fr/1866360/1200x600/so-5f48ac2866a4bd1c21d490d2-ph0.avif', text:'Les lézards forment un groupe très diversifié... (informations détaillées).', anatomy:'Peau écailleuse, queue régénérable', habitat:'Zones arides et forestières', statut:'Variable selon l\'espèce'},
+  {id:'thumb-tortue', title:'TORTUE', img:'https://lemagdesanimaux.ouest-france.fr/images/tags/tortue-175412.jpg', text:'Les tortues existent depuis plus de 220 millions d\'années...', anatomy:'Carapace osseuse', habitat:'Mers, rivières, terres', statut:'Plusieurs espèces menacées'},
+  {id:'thumb-croc', title:'CROCODILE', img:'https://www.zoologiste.com/images/xl/crocodile.jpg', text:'Les crocodiles sont des prédateurs embusqués...', anatomy:'Mâchoire puissante, ostéodermes', habitat:'Zones humides tropicales', statut:'Certaines espèces menacées'},
+  {id:'thumb-serpent', title:'SERPENT', img:'https://www.francebleu.fr/pikapi/images/d82080f0-09ba-4436-9342-1f43b87d2c67/1200x680?webp=false', text:'Les serpents ont une anatomie très spécialisée...', anatomy:'Mâchoires flexibles, fossettes thermiques', habitat:'Forêts, déserts, prairies', statut:'Majoritairement non dangereux pour l\'homme'},
+  {id:'thumb-came', title:'CAMÉLÉON', img:'https://www.batraciens-reptiles.com/cameleons/cam-20.jpg', text:'Camouflage et langue projectile...', anatomy:'Yeux indépendants, langue projectile', habitat:'Forêts et arbustes', statut:'Diversité élevée à Madagascar'},
+  {id:'thumb-varan', title:'VARAN', img:'https://media.istockphoto.com/id/156258354/fr/photo/dragon-de-komodo.jpg?s=612x612&w=0&k=20&c=Ww7Q2VC3XHIIUOU901VZqp2OKwBrl8NYdj12ev_PTbo=', text:'Les varans sont des lézards intelligents...', anatomy:'Odorat développé', habitat:'Asie et Australie', statut:'Quelques espèces menacées'}
+];
+
+// --- 1. GESTION DES FICHES D'INFORMATION (ANALYSE : Cliquer pour "faire défiler le texte")
+items.forEach(it=>{
+  const el=document.getElementById(it.id);
+  if(!el) return;
+  // Clic sur la vignette de la collection
+  el.closest('.reptile').addEventListener('click', ()=>{ 
+    // 1.1 Fait défiler la page vers la section d'information complète correspondante 
+    const anchor = document.getElementById(it.title.toLowerCase());
+    if(anchor) anchor.scrollIntoView({behavior:'smooth'});
+
+    // 1.2 Met à jour le panneau de détail affiché au-dessus
+    detailTitle.innerText = it.title;
+    detailImage.src = it.img;
+    detailText.innerText = it.text;
+    anatomy.innerText = it.anatomy;
+    habitat.innerText = it.habitat;
+    statut.innerText = it.statut;
+  });
+});
+
+
+// Empêche les touches fléchées de faire défiler la page lorsque le jeu est actif
+window.addEventListener('keydown', function(e){ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)) e.preventDefault(); });
+
+// --- 2. LOGIQUE DU JEU SNAKE (ANALYSE : Le jeu est caché sur la bouche du serpent)
+const snakeImg = document.getElementById('serpentMain'); // L'image principale du serpent qui sert de déclencheur
+const overlay = document.getElementById('snakeOverlay');
+const closeBtn = document.getElementById('closeBtn');
+const scoreDisplay = document.getElementById('scoreDisplay');
+const sound = document.getElementById('snakeSound');
+let canvas = document.getElementById('snakeCanvas');
+let ctx = canvas.getContext('2d');
+const cell = 20; // 560/28 = 20, grille 28x28
+const GRID = 28;
+let snake = [];
+let dir = {x:1,y:0};
+let pending = null;
+let food = null;
+let score = 0;
+let running = false;
+let tickInterval = 85; // ms
+let loopId = null;
+
+// Déclenche l'ouverture du jeu
+function openSnake(){
+  overlay.style.display = 'flex';
+  sound.currentTime = 0; sound.play().catch(()=>{});
+  resetSnake();
+  running = true;
+  last = performance.now();
+  loop();
+}
+
+// Ferme le jeu
+function closeSnake(){
+  overlay.style.display = 'none';
+  running = false;
+  if(loopId) cancelAnimationFrame(loopId);
+}
+
+// L'image cliquable pour lancer le jeu (selon votre analyse)
+snakeImg.addEventListener('click', openSnake);
+closeBtn.addEventListener('click', closeSnake);
+overlay.addEventListener('click',(e)=>{ if(e.target===overlay) closeSnake(); });
+
+function resetSnake(){
+  snake = [ {x:8,y:14}, {x:7,y:14}, {x:6,y:14} ];
+  dir = {x:1,y:0}; pending=null; score=0; placeFood(); updateScore();
+}
+
+function placeFood(){
+  let ok=false; let tries=0;
+  while(!ok && tries<1000){
+    const fx = Math.floor(Math.random()*GRID);
+    const fy = Math.floor(Math.random()*GRID);
+    if(!snake.some(s=>s.x===fx && s.y===fy)){ food={x:fx,y:fy}; ok=true; }
+    tries++;
+  }
+}
+
+function changeDir(e){
+  const key = e.key;
+  if(key==='ArrowUp' && dir.y!==1) pending={x:0,y:-1};
+  if(key==='ArrowDown' && dir.y!==-1) pending={x:0,y:1};
+  if(key==='ArrowLeft' && dir.x!==1) pending={x:-1,y:0};
+  if(key==='ArrowRight' && dir.x!==-1) pending={x:1,y:0};
+}
+
+window.addEventListener('keydown', changeDir);
+
+let last = 0;
+function loop(now){
+  loopId = requestAnimationFrame(loop);
+  if(!running) return;
+  if(now - last < tickInterval) return;
+  last = now;
+  step(); render();
+}
+
+function step(){
+  if(pending){ dir = pending; pending = null; }
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+  // collision avec les murs -> mort
+  if(head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID){ resetSnake(); return; }
+  // collision avec lui-même
+  if(snake.some(s=>s.x===head.x && s.y===head.y)){ resetSnake(); return; }
+  snake.unshift(head);
+  // mange
+  if(food && head.x===food.x && head.y===food.y){ score++; placeFood(); updateScore(); }
+  else snake.pop();
+}
+
+function updateScore(){ scoreDisplay.innerText = 'Score : ' + score; }
+
+// Dessine le jeu (serpent détaillé avec la langue qui sort, grille, pomme)
+const appleImg = new Image(); appleImg.crossOrigin='anonymous'; appleImg.src = 'https://upload.wikimedia.org/wikipedia/commons/1/15/Red_Apple.jpg';
+
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // Grille d'arrière-plan
+  ctx.fillStyle = '#071213'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth=1;
+  for(let i=0;i<=GRID;i++){ ctx.beginPath(); ctx.moveTo(i*cell,0); ctx.lineTo(i*cell,GRID*cell); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,i*cell); ctx.lineTo(GRID*cell,i*cell); ctx.stroke(); }
+
+  // Dessine la pomme
+  if(food){ ctx.drawImage(appleImg, food.x*cell+2, food.y*cell+2, cell-4, cell-4); }
+
+  // Dessine le corps du serpent avec un dégradé (la tête est l'élément le plus important pour votre analyse)
+  for(let i=snake.length-1;i>=0;i--){
+    const s = snake[i];
+    const x = s.x*cell, y = s.y*cell;
+    if(i===0){ // Tête détaillée
+      // base de la tête
+      const g = ctx.createLinearGradient(x,y,x+cell,y+cell); g.addColorStop(0,'#9effd0'); g.addColorStop(1,'#00b37a');
+      roundRect(ctx, x+1, y+1, cell-2, cell-2, 6); ctx.fillStyle = g; ctx.fill();
+      // yeux
+      ctx.fillStyle = '#001b0f'; ctx.beginPath(); ctx.ellipse(x+cell*0.28, y+cell*0.34, 2.8,4,0,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(x+cell*0.72, y+cell*0.34, 2.8,4,0,0,Math.PI*2); ctx.fill();
+      // langue fourchue (la bouche du serpent !)
+      ctx.strokeStyle='#ff3a6b'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x+cell*0.5,y+cell*0.55); ctx.lineTo(x+cell*0.5 + Math.sin(Date.now()/120)*6,y+cell*0.9); ctx.stroke();
+    } else if(i===snake.length-1){ // queue détaillée
+      ctx.fillStyle = '#088f5b'; ctx.beginPath(); ctx.ellipse(x+cell*0.5,y+cell*0.5,cell*0.38,cell*0.28,Math.PI/6,0,Math.PI*2); ctx.fill();
+      // marque de queue
+      ctx.fillStyle='rgba(0,0,0,0.08)'; ctx.fillRect(x+cell*0.15,y+cell*0.4,cell*0.7,2);
+    } else {
+      const t = i/snake.length; const col = `rgba(${Math.round(40+(1-t)*200)},${Math.round(200-(1-t)*100)},${Math.round(140-(1-t)*40)},1)`;
+      ctx.fillStyle = col; roundRect(ctx, x+2, y+2, cell-4, cell-4, 4); ctx.fill();
+    }
+  }
+}
+
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+</script>
+</body>
+</html>
